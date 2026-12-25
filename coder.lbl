@@ -1,5 +1,5 @@
 -- legible-coder: an interactive CLI coding assistant for the Legible language
--- Default backend: Qwen (OPENAI_API_KEY, DASHSCOPE_API_KEY, or ALIBABA_TOKEN_PLAN_API_KEY), falls back to Gemini (GEMINI_API_KEY), OrcaRouter (ORCAROUTER_API_KEY), NIM (NVIDIA_API_KEY), OpenRouter (OPENROUTER_API_KEY), Groq (GROQ_API_KEY), then LM Studio
+-- Default backend: Qwen (DASHSCOPE_API_KEY or ALIBABA_TOKEN_PLAN_API_KEY), falls back to Gemini (GEMINI_API_KEY), OrcaRouter (ORCAROUTER_API_KEY), NIM (NVIDIA_API_KEY), OpenRouter (OPENROUTER_API_KEY), Groq (GROQ_API_KEY), then LM Studio
 -- Override with LEGIBLE_CODER_MODEL and LEGIBLE_CODER_BASE_URL env vars
 -- Default model: qwen3.8-max via Qwen
 
@@ -1763,15 +1763,13 @@ function require_provider_api_key(env_name: text, provider_name: text): text
 end
 
 function qwen_api_key(): an optional text
-  intent: use env_get and is_some to choose DASHSCOPE_API_KEY, ALIBABA_TOKEN_PLAN_API_KEY, or OPENAI_API_KEY for Qwen
+  intent: use env_get and is_some to choose DASHSCOPE_API_KEY or ALIBABA_TOKEN_PLAN_API_KEY for Qwen
   let dashscope_key: an optional text = env_get("DASHSCOPE_API_KEY")
   let token_plan_key: an optional text = env_get("ALIBABA_TOKEN_PLAN_API_KEY")
   if is_some(dashscope_key) then
     dashscope_key
-  else if is_some(token_plan_key) then
-    token_plan_key
   else
-    env_get("OPENAI_API_KEY")
+    token_plan_key
   end
 end
 
@@ -1779,7 +1777,7 @@ function require_qwen_api_key(): text
   intent: return a configured Qwen API key or print the supported environment variable names and exit
   let key_opt: an optional text = qwen_api_key()
   if is_none(key_opt) then
-    print("Error: no Qwen API key is set. Set OPENAI_API_KEY, DASHSCOPE_API_KEY, ALIBABA_TOKEN_PLAN_API_KEY, or LEGIBLE_CODER_API_KEY.")
+    print("Error: no Qwen API key is set. Set DASHSCOPE_API_KEY, ALIBABA_TOKEN_PLAN_API_KEY, or LEGIBLE_CODER_API_KEY for an explicit endpoint.")
     exit_process(1)
   end
   unwrap(key_opt)

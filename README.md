@@ -56,7 +56,7 @@ legible run /path/to/legible-coder/coder.lbl
 ## Usage
 
 ```bash
-export OPENAI_API_KEY="your-qwen-key-here"
+export DASHSCOPE_API_KEY="your-qwen-key-here"
 export GEMINI_API_KEY="your-gemini-key-here"           # optional first fallback
 export ORCAROUTER_API_KEY="your-orcarouter-key-here"   # optional second fallback
 export NVIDIA_API_KEY="your-nvidia-nim-key-here"       # optional third fallback
@@ -65,6 +65,16 @@ export GROQ_API_KEY="your-groq-key-here"               # optional fifth fallback
 cd your-project-directory
 legible-coder
 ```
+
+**Migrating existing Qwen setups:** If you previously stored a Qwen credential in
+`OPENAI_API_KEY`, configure that Qwen credential in `DASHSCOPE_API_KEY` (or
+`ALIBABA_TOKEN_PLAN_API_KEY`) instead. Legible Coder no longer uses
+`OPENAI_API_KEY` to select or authenticate Qwen. Do not copy a genuine OpenAI
+credential into a Qwen variable. On Windows, set the appropriate provider-specific
+variable in your environment and restart your terminal. For example, in PowerShell
+set `$env:DASHSCOPE_API_KEY = "your-qwen-key-here"` for the current session, or
+use Windows environment-variable settings for persistent configuration. An explicitly configured
+endpoint can still use `LEGIBLE_CODER_API_KEY` as its explicit credential.
 
 For a local OpenAI-compatible server such as LM Studio:
 
@@ -153,9 +163,8 @@ legible-coder/
 
 | Variable | Required | Description |
 |----------|----------|-------------|
-| `OPENAI_API_KEY` | For Qwen | Qwen API key for the default primary provider. Uses `qwen3.8-max` by default |
-| `DASHSCOPE_API_KEY` | For Qwen | Provider-specific alternative to `OPENAI_API_KEY` (takes precedence when both are set) |
-| `ALIBABA_TOKEN_PLAN_API_KEY` | For Qwen | Provider-specific alternative to `OPENAI_API_KEY` (used after `DASHSCOPE_API_KEY`) |
+| `DASHSCOPE_API_KEY` | Either Qwen key | Qwen API key for the default primary provider; takes precedence over the token-plan key. Uses `qwen3.8-max` by default |
+| `ALIBABA_TOKEN_PLAN_API_KEY` | Either Qwen key | Qwen token-plan key; used when `DASHSCOPE_API_KEY` is not set |
 | `GEMINI_API_KEY` | For Gemini | Gemini API key for the first fallback |
 | `ORCAROUTER_API_KEY` | For OrcaRouter | OrcaRouter API key for the second fallback. Uses `qwen/qwen3.8-27b-free` by default |
 | `NVIDIA_API_KEY` | For NIM | NVIDIA NIM API key for the third fallback |
@@ -172,3 +181,17 @@ legible-coder/
 | `LEGIBLE_CODER_MAX_OUTPUT_TOKENS` | No | Response cap. Defaults: `750` local manual, `4096` local native tools, `16384` remote |
 | `LEGIBLE_CODER_CONTEXT_TOKENS` | No | Rough transcript compaction budget. Defaults: `16000` local, `90000` remote |
 | `LEGIBLE_CODER_CONTEXT_KEEP_MESSAGES` | No | Recent messages preserved verbatim during compaction. Defaults: `8` local, `12` remote |
+
+
+## Credential regression tests
+
+With the Legible interpreter in `PATH`, run:
+
+```bash
+python3 tests/test_provider_credentials.py
+```
+
+The suite exercises the provider-selection functions and normal CLI startup with
+synthetic credentials in isolated subprocesses. It does not send any model
+requests. The runtime tests require the interpreter; an unavailable interpreter
+is reported as a test error.

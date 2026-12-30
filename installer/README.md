@@ -60,6 +60,19 @@ auto|bundled|build|skip`, `-InstallToolchain`, `-SkipVcRedist`, `-SkipGit`,
 `uninstall.ps1` accepts `-InstallDir`, `-RemoveEnvVars`, `-RemoveDependencies` and
 `-Force`.
 
+### Qwen credentials
+
+`-ApiKey` stores a Qwen/DashScope key in `DASHSCOPE_API_KEY` at user scope.
+Alternatively set `ALIBABA_TOKEN_PLAN_API_KEY` for the token plan. The former
+takes precedence.
+
+If an older installation stored a Qwen key in `OPENAI_API_KEY`, configure the
+actual Qwen key in the appropriate provider-specific variable; do not copy a
+genuine OpenAI key. The installer does not read, overwrite, or delete the
+generic `OPENAI_API_KEY`. Even with `-RemoveEnvVars`, the uninstaller leaves
+that variable alone (it can still remove the listed provider-specific and
+Legible Coder settings). Check the key's origin before migrating any old value.
+
 ## Building a package for a fresh machine
 
 ```powershell

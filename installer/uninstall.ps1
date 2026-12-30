@@ -50,6 +50,19 @@ function Remove-FromUserPath([string]$dir) {
   } finally { $key.Close() }
 }
 
+function Remove-UserEnvVar([string]$name) {
+  if ($null -eq [Environment]::GetEnvironmentVariable($name, 'User')) { return $false }
+  [Environment]::SetEnvironmentVariable($name, $null, 'User')
+  return $true
+}
+
+function Clear-ConfiguredEnvVars {
+  Write-Step 'Removing API key environment variables'
+  foreach ($n in @('DASHSCOPE_API_KEY', 'ALIBABA_TOKEN_PLAN_API_KEY', 'GEMINI_API_KEY', 'ORCAROUTER_API_KEY', 'NVIDIA_API_KEY', 'OPENROUTER_API_KEY', 'GROQ_API_KEY', 'LEGIBLE_CODER_API_KEY', 'LEGIBLE_CODER_BASE_URL', 'LEGIBLE_CODER_MODEL')) {
+    if (Remove-UserEnvVar $n) { Write-Ok "Cleared $n" }
+  }
+}
+
 function main {
   Write-Host ''
   Write-Host '  legible-coder uninstaller' -ForegroundColor White
@@ -77,13 +90,8 @@ function main {
   if (Remove-FromUserPath $InstallDir) { Write-Ok "Removed $InstallDir from the user PATH" }
   else { Write-Info 'PATH entry was not present.' }
 
-  if ($RemoveEnvVars) {
-    Write-Step 'Removing API key environment variables'
-    foreach ($n in @('OPENAI_API_KEY', 'DASHSCOPE_API_KEY', 'ALIBABA_TOKEN_PLAN_API_KEY', 'GEMINI_API_KEY', 'ORCAROUTER_API_KEY', 'NVIDIA_API_KEY', 'OPENROUTER_API_KEY', 'GROQ_API_KEY', 'LEGIBLE_CODER_API_KEY', 'LEGIBLE_CODER_BASE_URL', 'LEGIBLE_CODER_MODEL')) {
-      $v = [Environment]::GetEnvironmentVariable($n, 'User')
-      if ($null -ne $v) { [Environment]::SetEnvironmentVariable($n, $null, 'User'); Write-Ok "Cleared $n" }
-    }
-  } else { Write-Info 'API key environment variables were left in place (pass -RemoveEnvVars to clear them).' }
+  if ($RemoveEnvVars) { Clear-ConfiguredEnvVars }
+  else { Write-Info 'API key environment variables were left in place (pass -RemoveEnvVars to clear them).' }
 
   if ($RemoveDependencies) {
     Write-Step 'Removing installed dependencies'

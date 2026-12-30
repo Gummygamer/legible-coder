@@ -64,7 +64,7 @@ Useful options:
 | `-LegibleExe <path>` | Use an existing `legible.exe` instead of finding or building one |
 | `-Runtime auto\|bundled\|build\|skip` | How to obtain the interpreter (default `auto`) |
 | `-InstallToolchain` | Allow installing rustup + MSVC Build Tools when a source build is needed |
-| `-ApiKey <key>` | Persist `OPENAI_API_KEY` for the current user |
+| `-ApiKey <key>` | Persist the Qwen key as `DASHSCOPE_API_KEY` for the current user |
 | `-SkipSmokeTest`, `-NoPath`, `-Force` | Skip verification, skip the PATH change, overwrite an existing install |
 
 Because `legible-lang` publishes no GitHub releases, `-Runtime build` clones
@@ -104,7 +104,7 @@ legible run /path/to/legible-coder/coder.lbl
 ## Usage
 
 ```bash
-export OPENAI_API_KEY="your-qwen-key-here"
+export DASHSCOPE_API_KEY="your-qwen-key-here"
 export GEMINI_API_KEY="your-gemini-key-here"           # optional first fallback
 export ORCAROUTER_API_KEY="your-orcarouter-key-here"   # optional second fallback
 export NVIDIA_API_KEY="your-nvidia-nim-key-here"       # optional third fallback
@@ -113,6 +113,15 @@ export GROQ_API_KEY="your-groq-key-here"               # optional fifth fallback
 cd your-project-directory
 legible-coder
 ```
+
+**Migrating older Qwen configuration:** if you previously stored a Qwen key in
+`OPENAI_API_KEY`, set the actual Qwen key explicitly in `DASHSCOPE_API_KEY` (or
+`ALIBABA_TOKEN_PLAN_API_KEY` for a token plan). Do not copy a genuine OpenAI key.
+The generic variable is no longer read by Legible Coder. On Windows, the
+installer's `-ApiKey` now writes `DASHSCOPE_API_KEY`; it and the optional
+uninstall cleanup leave `OPENAI_API_KEY` untouched. Configure a fresh terminal
+after changing user-scope variables. If a genuine OpenAI key was used in a Qwen
+request with the older version, rotate it and review its usage.
 
 For a local OpenAI-compatible server such as LM Studio:
 
@@ -218,9 +227,8 @@ legible-coder/
 
 | Variable | Required | Description |
 |----------|----------|-------------|
-| `OPENAI_API_KEY` | For Qwen | Qwen API key for the default primary provider. Uses `deepseek-v4-pro` by default |
-| `DASHSCOPE_API_KEY` | For Qwen | Provider-specific alternative to `OPENAI_API_KEY` (takes precedence when both are set) |
-| `ALIBABA_TOKEN_PLAN_API_KEY` | For Qwen | Provider-specific alternative to `OPENAI_API_KEY` (used after `DASHSCOPE_API_KEY`) |
+| `DASHSCOPE_API_KEY` | For Qwen | Qwen API key for the default primary provider; takes precedence over the token-plan key |
+| `ALIBABA_TOKEN_PLAN_API_KEY` | For Qwen | Provider-specific token-plan key (used after `DASHSCOPE_API_KEY`) |
 | `GEMINI_API_KEY` | For Gemini | Gemini API key for the first fallback |
 | `ORCAROUTER_API_KEY` | For OrcaRouter | OrcaRouter API key for the second fallback. Uses `qwen/qwen3.8-27b-free` by default |
 | `NVIDIA_API_KEY` | For NIM | NVIDIA NIM API key for the third fallback |

@@ -44,6 +44,9 @@
 .EXAMPLE
   powershell -ExecutionPolicy Bypass -File install.ps1 -Runtime build -InstallToolchain
 
+.PARAMETER ApiKey
+  Qwen/DashScope API key, saved as DASHSCOPE_API_KEY for the current user.
+
 .EXAMPLE
   powershell -ExecutionPolicy Bypass -File install.ps1 -ApiKey sk-your-qwen-key
 #>
@@ -178,6 +181,32 @@ function Remove-FromUserPath([string]$dir) {
 function Set-UserEnvVar([string]$name, [string]$value) {
   [Environment]::SetEnvironmentVariable($name, $value, 'User')
   Set-Item -Path "Env:$name" -Value $value
+}
+
+function Test-ProviderEnvVar([string]$name) {
+  return [bool]([Environment]::GetEnvironmentVariable($name, 'User') -or [Environment]::GetEnvironmentVariable($name, 'Machine'))
+}
+
+function Configure-ApiKeys([string]$ApiKey, [string]$GeminiApiKey, [string]$OpenRouterApiKey) {
+  Write-Step 'Configuring API keys'
+  if ($ApiKey -ne '') { Set-UserEnvVar 'DASHSCOPE_API_KEY' $ApiKey; Write-Ok 'Stored DASHSCOPE_API_KEY (user scope)' }
+  if ($GeminiApiKey -ne '') { Set-UserEnvVar 'GEMINI_API_KEY' $GeminiApiKey; Write-Ok 'Stored GEMINI_API_KEY (user scope)' }
+  if ($OpenRouterApiKey -ne '') { Set-UserEnvVar 'OPENROUTER_API_KEY' $OpenRouterApiKey; Write-Ok 'Stored OPENROUTER_API_KEY (user scope)' }
+  if ($ApiKey -eq '' -and $GeminiApiKey -eq '' -and $OpenRouterApiKey -eq '') {
+    $keyNames = @('DASHSCOPE_API_KEY', 'ALIBABA_TOKEN_PLAN_API_KEY', 'GEMINI_API_KEY', 'ORCAROUTER_API_KEY', 'NVIDIA_API_KEY', 'OPENROUTER_API_KEY', 'GROQ_API_KEY')
+    $haveKey = $false
+    foreach ($n in $keyNames) {
+      if (Test-ProviderEnvVar $n) {
+        $haveKey = $true
+        Write-Ok "Found $n"
+        break
+      }
+    }
+    if (-not $haveKey) {
+      Write-Warn2 'No provider API key was found. Hosted providers require a provider key; local mode does not.'
+      Write-Note 'Set a key with: [Environment]::SetEnvironmentVariable("DASHSCOPE_API_KEY", "sk-...", "User")'
+    }
+  }
 }
 
 # ------------------------------------------------------------------ dependencies
@@ -604,25 +633,7 @@ function main {
       Update-SessionPath
     } else { Write-Info 'Skipping the PATH update (-NoPath).' }
 
-    Write-Step 'Configuring API keys'
-    if ($ApiKey -ne '') { Set-UserEnvVar 'OPENAI_API_KEY' $ApiKey; Write-Ok 'Stored OPENAI_API_KEY (user scope)' }
-    if ($GeminiApiKey -ne '') { Set-UserEnvVar 'GEMINI_API_KEY' $GeminiApiKey; Write-Ok 'Stored GEMINI_API_KEY (user scope)' }
-    if ($OpenRouterApiKey -ne '') { Set-UserEnvVar 'OPENROUTER_API_KEY' $OpenRouterApiKey; Write-Ok 'Stored OPENROUTER_API_KEY (user scope)' }
-    if ($ApiKey -eq '' -and $GeminiApiKey -eq '' -and $OpenRouterApiKey -eq '') {
-      $keyNames = @('DASHSCOPE_API_KEY', 'ALIBABA_TOKEN_PLAN_API_KEY', 'OPENAI_API_KEY', 'GEMINI_API_KEY', 'ORCAROUTER_API_KEY', 'NVIDIA_API_KEY', 'OPENROUTER_API_KEY', 'GROQ_API_KEY')
-      $haveKey = $false
-      foreach ($n in $keyNames) {
-        if ([Environment]::GetEnvironmentVariable($n, 'User') -or [Environment]::GetEnvironmentVariable($n, 'Machine')) {
-          $haveKey = $true
-          Write-Ok "Found $n"
-          break
-        }
-      }
-      if (-not $haveKey) {
-        Write-Warn2 'No provider API key was found. legible-coder cannot call a model without one.'
-        Write-Note 'Set a key with: [Environment]::SetEnvironmentVariable("OPENAI_API_KEY", "sk-...", "User")'
-      }
-    }
+    Configure-ApiKeys $ApiKey $GeminiApiKey $OpenRouterApiKey
 
     if (-not $SkipSmokeTest) {
       if ($null -ne $legibleExe -and (Test-Path $legibleExe)) { Invoke-SmokeTest $InstallDir $legibleExe $posixDir }
